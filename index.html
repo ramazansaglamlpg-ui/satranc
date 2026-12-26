@@ -7,23 +7,49 @@
 <style>
   body {
     margin: 0;
-    padding: 4px;
+    padding: 3px;
     background: #141414;
     color: #fff;
     font-family: Arial, sans-serif;
     text-align: center;
   }
   #info {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: bold;
     color: #ffd54f;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
-  canvas {
-    display: block;
+  table {
+    border-collapse: collapse;
     margin: 0 auto;
     border: 2px solid #555;
-    background: #f0d9b5;
+  }
+  td {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .cell-btn {
+    display: block;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .l { background: #f0d9b5; }
+  .d { background: #b58863; }
+  .sel { background: #2e7d32 !important; outline: 2px solid #00ff88; }
+  .cur { outline: 2px solid #29b6f6; }
+  canvas.piece {
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0 auto;
   }
   #btn {
     margin-top: 6px;
@@ -31,30 +57,28 @@
     background: #2e7d32;
     color: #fff;
     border: none;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: bold;
   }
-  #legend {
-    font-size: 11px;
-    color: #ccc;
-    margin-top: 5px;
+  #hint {
+    font-size: 10px;
+    color: #bbb;
+    margin-top: 4px;
   }
 </style>
 </head>
 <body>
 
 <div id="info">Sira: Beyaz (Sen)</div>
-<canvas id="c" width="224" height="224"></canvas>
+<table id="board"></table>
 <button id="btn" onclick="resetGame()">Yeni Oyun</button>
-<div id="legend">Beyaz: Parlak | Siyah: Koyu (Beyaz kenarli)</div>
+<div id="hint">Tas sec, hedef kareye bas | Tus: 2/8/4/6 + 5</div>
 
 <script>
-var canvas = document.getElementById('c');
-var ctx = canvas.getContext('2d');
-var size = 28; // 8 x 28 = 224px
-
+var size = 24;
 var board = [];
 var selected = null;
+var cursor = { r: 6, c: 4 };
 var turn = 'w';
 var gameOver = false;
 
@@ -74,148 +98,152 @@ function initBoard() {
     ['R','N','B','Q','K','B','N','R']
   ];
   selected = null;
+  cursor = { r: 6, c: 4 };
   turn = 'w';
   gameOver = false;
   document.getElementById('info').innerHTML = 'Sira: Beyaz (Sen)';
-  drawBoard();
+  render();
+  drawAllPieces();
 }
 
 function isWhite(p) { return p !== '' && p === p.toUpperCase(); }
 function isBlack(p) { return p !== '' && p === p.toLowerCase(); }
 
-function drawPiece(p, x, y) {
-  var cx = x + size / 2;
-  var cy = y + size / 2;
+function render() {
+  var html = '';
+  for (var r = 0; r < 8; r++) {
+    html += '<tr>';
+    for (var c = 0; c < 8; c++) {
+      var cls = (r + c) % 2 === 0 ? 'l' : 'd';
+      if (selected && selected.r === r && selected.c === c) {
+        cls += ' sel';
+      } else if (cursor.r === r && cursor.c === c) {
+        cls += ' cur';
+      }
+      var p = board[r][c];
+      var inner = '';
+      if (p !== '') {
+        inner = '<canvas id="p_' + r + '_' + c + '" class="piece" width="24" height="24"></canvas>';
+      }
+      html += '<td class="' + cls + '"><button type="button" class="cell-btn" onclick="cellClick(' + r + ',' + c + ')">' + inner + '</button></td>';
+    }
+    html += '</tr>';
+  }
+  document.getElementById('board').innerHTML = html;
+}
+
+function drawAllPieces() {
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      var p = board[r][c];
+      if (p !== '') {
+        var el = document.getElementById('p_' + r + '_' + c);
+        if (el && el.getContext) {
+          drawPieceOnCanvas(p, el.getContext('2d'));
+        }
+      }
+    }
+  }
+}
+
+function drawPieceOnCanvas(p, ctx) {
+  var cx = size / 2;
   var white = isWhite(p);
   var t = p.toLowerCase();
 
+  ctx.clearRect(0, 0, size, size);
   ctx.save();
   ctx.fillStyle = white ? '#ffffff' : '#111111';
   ctx.strokeStyle = white ? '#111111' : '#ffffff';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.4;
 
   if (t === 'p') {
-    // Piyon: taban + govde + bas
     ctx.beginPath();
-    ctx.rect(x + 7, y + 21, 14, 3);
-    ctx.moveTo(x + 10, y + 21);
-    ctx.lineTo(x + 12, y + 13);
-    ctx.lineTo(x + 16, y + 13);
-    ctx.lineTo(x + 18, y + 21);
+    ctx.rect(5, 18, 14, 3);
+    ctx.moveTo(8, 18);
+    ctx.lineTo(10, 11);
+    ctx.lineTo(14, 11);
+    ctx.lineTo(16, 18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(cx, y + 9.5, 4, 0, Math.PI * 2);
+    ctx.arc(cx, 8, 3.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (t === 'r') {
-    // Kale: burclu kule
     ctx.beginPath();
-    ctx.rect(x + 6, y + 21, 16, 3);
-    ctx.rect(x + 8, y + 10, 12, 11);
-    ctx.rect(x + 6, y + 6, 4, 4);
-    ctx.rect(x + 12, y + 6, 4, 4);
-    ctx.rect(x + 18, y + 6, 4, 4);
+    ctx.rect(4, 18, 16, 3);
+    ctx.rect(6, 9, 12, 9);
+    ctx.rect(4, 5, 3.5, 4);
+    ctx.rect(10.2, 5, 3.5, 4);
+    ctx.rect(16.5, 5, 3.5, 4);
     ctx.fill();
     ctx.stroke();
   } else if (t === 'n') {
-    // At: at basi silueti
     ctx.beginPath();
-    ctx.rect(x + 7, y + 21, 14, 3);
-    ctx.moveTo(x + 9, y + 21);
-    ctx.lineTo(x + 10, y + 12);
-    ctx.lineTo(x + 15, y + 6);
-    ctx.lineTo(x + 21, y + 10);
-    ctx.lineTo(x + 19, y + 14);
-    ctx.lineTo(x + 15, y + 14);
-    ctx.lineTo(x + 17, y + 21);
+    ctx.rect(5, 18, 14, 3);
+    ctx.moveTo(7, 18);
+    ctx.lineTo(8, 10);
+    ctx.lineTo(13, 5);
+    ctx.lineTo(18, 9);
+    ctx.lineTo(16, 12.5);
+    ctx.lineTo(13, 12.5);
+    ctx.lineTo(15, 18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (t === 'b') {
-    // Fil: sivri baslik + govde
     ctx.beginPath();
-    ctx.rect(x + 7, y + 21, 14, 3);
-    ctx.moveTo(x + 10, y + 21);
-    ctx.quadraticCurveTo(x + 6, y + 13, cx, y + 5);
-    ctx.quadraticCurveTo(x + 22, y + 13, x + 18, y + 21);
+    ctx.rect(5, 18, 14, 3);
+    ctx.moveTo(8, 18);
+    ctx.quadraticCurveTo(4, 11, cx, 4);
+    ctx.quadraticCurveTo(20, 11, 16, 18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (t === 'q') {
-    // Vezir: tac
     ctx.beginPath();
-    ctx.rect(x + 7, y + 21, 14, 3);
-    ctx.moveTo(x + 8, y + 21);
-    ctx.lineTo(x + 6, y + 8);
-    ctx.lineTo(x + 11, y + 14);
-    ctx.lineTo(cx, y + 6);
-    ctx.lineTo(x + 17, y + 14);
-    ctx.lineTo(x + 22, y + 8);
-    ctx.lineTo(x + 20, y + 21);
+    ctx.rect(5, 18, 14, 3);
+    ctx.moveTo(6, 18);
+    ctx.lineTo(4, 7);
+    ctx.lineTo(9, 12);
+    ctx.lineTo(cx, 5);
+    ctx.lineTo(15, 12);
+    ctx.lineTo(20, 7);
+    ctx.lineTo(18, 18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (t === 'k') {
-    // Sah: tac + arti isareti
     ctx.beginPath();
-    ctx.rect(x + 7, y + 21, 14, 3);
-    ctx.rect(x + 9, y + 11, 10, 10);
+    ctx.rect(5, 18, 14, 3);
+    ctx.rect(7, 10, 10, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(cx, y + 4);
-    ctx.lineTo(cx, y + 11);
-    ctx.moveTo(cx - 3.5, y + 7);
-    ctx.lineTo(cx + 3.5, y + 7);
+    ctx.moveTo(cx, 3);
+    ctx.lineTo(cx, 10);
+    ctx.moveTo(cx - 3, 6);
+    ctx.lineTo(cx + 3, 6);
     ctx.stroke();
   }
 
   ctx.restore();
 }
 
-function drawBoard() {
-  for (var r = 0; r < 8; r++) {
-    for (var c = 0; c < 8; c++) {
-      var x = c * size;
-      var y = r * size;
-      ctx.fillStyle = ((r + c) % 2 === 0) ? '#f0d9b5' : '#b58863';
-      ctx.fillRect(x, y, size, size);
-
-      if (selected && selected.r === r && selected.c === c) {
-        ctx.fillStyle = '#4caf50';
-        ctx.fillRect(x, y, size, size);
-      }
-
-      ctx.strokeStyle = '#5c4033';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
-
-      var p = board[r][c];
-      if (p !== '') {
-        drawPiece(p, x, y);
-      }
-    }
-  }
-}
-
-canvas.onclick = function(e) {
+function cellClick(r, c) {
+  cursor = { r: r, c: c };
   if (gameOver || turn !== 'w') return;
-  var rect = canvas.getBoundingClientRect();
-  var x = e.clientX - rect.left;
-  var y = e.clientY - rect.top;
-  var c = Math.floor(x / size);
-  var r = Math.floor(y / size);
-  if (r < 0 || r > 7 || c < 0 || c > 7) return;
-
   var p = board[r][c];
+
   if (selected) {
     if (selected.r === r && selected.c === c) {
       selected = null;
-      drawBoard();
+      render();
+      drawAllPieces();
       return;
     }
     if (isValidMove(selected.r, selected.c, r, c, 'w')) {
@@ -224,22 +252,48 @@ canvas.onclick = function(e) {
       if (!gameOver) {
         turn = 'b';
         document.getElementById('info').innerHTML = 'Bot dusunuyor...';
-        drawBoard();
+        render();
+        drawAllPieces();
         setTimeout(botMove, 400);
       } else {
-        drawBoard();
+        render();
+        drawAllPieces();
       }
       return;
     } else if (isWhite(p)) {
       selected = { r: r, c: c };
-      drawBoard();
+      render();
+      drawAllPieces();
       return;
     }
   } else {
     if (isWhite(p)) {
       selected = { r: r, c: c };
-      drawBoard();
+      render();
+      drawAllPieces();
+      return;
     }
+  }
+  render();
+  drawAllPieces();
+}
+
+document.onkeydown = function(e) {
+  var k = e.keyCode || e.which;
+  if (k === 38 || k === 50) { // Yukari / 2
+    cursor.r = (cursor.r + 7) % 8;
+    render(); drawAllPieces();
+  } else if (k === 40 || k === 56) { // Asagi / 8
+    cursor.r = (cursor.r + 1) % 8;
+    render(); drawAllPieces();
+  } else if (k === 37 || k === 52) { // Sol / 4
+    cursor.c = (cursor.c + 7) % 8;
+    render(); drawAllPieces();
+  } else if (k === 39 || k === 54) { // Sag / 6
+    cursor.c = (cursor.c + 1) % 8;
+    render(); drawAllPieces();
+  } else if (k === 13 || k === 53) { // Orta tus / 5
+    cellClick(cursor.r, cursor.c);
   }
 };
 
@@ -348,7 +402,8 @@ function botMove() {
     turn = 'w';
     document.getElementById('info').innerHTML = 'Sira: Beyaz (Sen)';
   }
-  drawBoard();
+  render();
+  drawAllPieces();
 }
 
 function resetGame() {
@@ -359,4 +414,3 @@ initBoard();
 </script>
 </body>
 </html>
-
