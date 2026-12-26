@@ -2,175 +2,282 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=yes">
-<title>Satranc</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Satranc Bot</title>
 <style>
-body {
-  margin: 0;
-  padding: 4px;
-  background-color: #111827;
-  color: #ffffff;
-  font-family: Arial, sans-serif;
-  font-size: 11px;
-}
-#wrap {
-  width: 232px;
-  margin: 0 auto;
-}
-#bar {
-  margin-bottom: 4px;
-}
-.btn {
-  display: inline-block;
-  padding: 4px 6px;
-  background-color: #2563eb;
-  color: #ffffff;
-  text-decoration: none;
-  font-weight: bold;
-  border: 0;
-}
-.btn2 {
-  background-color: #4b5563;
-}
-table#board {
-  width: 232px;
-  height: 232px;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-td.cell {
-  width: 29px;
-  height: 29px;
-  text-align: center;
-  vertical-align: middle;
-  font-size: 15px;
-  padding: 0;
-}
-td.light {
-  background-color: #f3d2b3;
-  color: #111827;
-}
-td.dark {
-  background-color: #b58863;
-  color: #111827;
-}
-td.sel {
-  background-color: #22c55e;
-  color: #111827;
-}
-#info {
-  margin-top: 4px;
-  padding: 3px;
-  background-color: #1f2937;
-}
+  body {
+    margin: 0;
+    padding: 4px;
+    background: #1a1a1a;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    text-align: center;
+  }
+  #info {
+    font-size: 13px;
+    margin-bottom: 4px;
+    font-weight: bold;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    border: 2px solid #555;
+  }
+  td {
+    width: 26px;
+    height: 26px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 15px;
+    font-weight: bold;
+    padding: 0;
+    cursor: pointer;
+  }
+  .l { background: #e8d0aa; } /* Acik kare */
+  .d { background: #a8794d; } /* Koyu kare */
+  .sel { background: #4caf50 !important; } /* Secili kare */
+  .w {
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  }
+  .b {
+    color: #000000;
+    text-shadow: 0 0 2px #fff;
+  }
+  .btn {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 5px 10px;
+    background: #1976d2;
+    color: #fff;
+    text-decoration: none;
+    font-size: 12px;
+    border: none;
+    font-weight: bold;
+  }
+  .legend {
+    font-size: 11px;
+    color: #ccc;
+    margin-top: 5px;
+  }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="bar">
-    <button type="button" class="btn" onclick="initGame()">Yeni Oyun</button>
-    <button type="button" class="btn btn2" onclick="clearSel()">Iptal</button>
-    <span id="turn">Beyaz</span>
-  </div>
-  <table id="board"></table>
-  <div id="info">Tas secip hedef kareye bas.</div>
-</div>
+
+<div id="info">Sira: Beyaz (Sen)</div>
+<table id="board"></table>
+<button class="btn" onclick="resetGame()">Yeni Oyun</button>
+<div class="legend">K:Kale A:At F:Fil V:Vezir S:Sah P:Piyon</div>
 
 <script>
-var START = [
-  ["♜","♞","♝","♛","♚","♝","♞","♜"],
-  ["♟","♟","♟","♟","♟","♟","♟","♟"],
-  ["","","","","","","",""],
-  ["","","","","","","",""],
-  ["","","","","","","",""],
-  ["","","","","","","",""],
-  ["♙","♙","♙","♙","♙","♙","♙","♙"],
-  ["♖","♘","♗","♕","♔","♗","♘","♖"]
-];
+var board = [];
+var selected = null;
+var turn = 'w';
+var gameOver = false;
 
-var WHITE = "♙♖♘♗♕♔";
-var BLACK = "♟♜♞♝♛♚";
-var grid = [];
-var turn = "w";
-var sel = null;
+var pieceNames = {
+  'r': 'K', 'n': 'A', 'b': 'F', 'q': 'V', 'k': 'S', 'p': 'P',
+  'R': 'K', 'N': 'A', 'B': 'F', 'Q': 'V', 'K': 'S', 'P': 'P'
+};
 
-function isWhite(p) { return p && WHITE.indexOf(p) !== -1; }
-function isBlack(p) { return p && BLACK.indexOf(p) !== -1; }
-function isTurnPiece(p) { return turn === "w" ? isWhite(p) : isBlack(p); }
+var pieceValues = {
+  'p': 1, 'n': 3, 'b': 3, 'r': 5, 'q': 9, 'k': 100
+};
 
-function initGame() {
-  grid = [];
-  for (var r = 0; r < 8; r++) {
-    grid[r] = [];
-    for (var c = 0; c < 8; c++) {
-      grid[r][c] = START[r][c];
-    }
-  }
-  turn = "w";
-  sel = null;
-  document.getElementById("turn").innerHTML = "Beyaz";
-  document.getElementById("info").innerHTML = "Yeni oyun basladi. Beyaz sirada.";
+function initBoard() {
+  board = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R']
+  ];
+  selected = null;
+  turn = 'w';
+  gameOver = false;
+  document.getElementById('info').innerHTML = 'Sira: Beyaz (Sen)';
   render();
 }
 
-function clearSel() {
-  sel = null;
-  document.getElementById("info").innerHTML = "Secim iptal edildi.";
-  render();
-}
-
-function onCell(r, c) {
-  var p = grid[r][c];
-  if (sel) {
-    if (sel.r === r && sel.c === c) {
-      sel = null;
-      document.getElementById("info").innerHTML = "Secim kaldirildi.";
-      render();
-      return;
-    }
-    if (isTurnPiece(p)) {
-      sel = { r: r, c: c };
-      document.getElementById("info").innerHTML = "Secili: " + p;
-      render();
-      return;
-    }
-    grid[r][c] = grid[sel.r][sel.c];
-    grid[sel.r][sel.c] = "";
-    sel = null;
-    turn = (turn === "w") ? "b" : "w";
-    document.getElementById("turn").innerHTML = (turn === "w") ? "Beyaz" : "Siyah";
-    document.getElementById("info").innerHTML = "Hamle yapildi.";
-    render();
-    return;
-  }
-
-  if (isTurnPiece(p)) {
-    sel = { r: r, c: c };
-    document.getElementById("info").innerHTML = "Secili: " + p;
-    render();
-  } else {
-    document.getElementById("info").innerHTML = (turn === "w") ? "Beyaz tas sec!" : "Siyah tas sec!";
-  }
-}
+function isWhite(p) { return p !== '' && p === p.toUpperCase(); }
+function isBlack(p) { return p !== '' && p === p.toLowerCase(); }
 
 function render() {
-  var html = "";
+  var html = '';
   for (var r = 0; r < 8; r++) {
-    html += "<tr>";
+    html += '<tr>';
     for (var c = 0; c < 8; c++) {
-      var cls = "cell " + (((r + c) % 2 === 0) ? "light" : "dark");
-      if (sel && sel.r === r && sel.c === c) {
-        cls += " sel";
+      var cls = (r + c) % 2 === 0 ? 'l' : 'd';
+      if (selected && selected.r === r && selected.c === c) {
+        cls += ' sel';
       }
-      html += '<td class="' + cls + '" onclick="onCell(' + r + ',' + c + ')">' + grid[r][c] + "</td>";
+      var p = board[r][c];
+      var text = '';
+      if (p !== '') {
+        var pCls = isWhite(p) ? 'w' : 'b';
+        text = '<span class="' + pCls + '">' + pieceNames[p] + '</span>';
+      }
+      html += '<td class="' + cls + '" onclick="cellClick(' + r + ',' + c + ')">' + text + '</td>';
     }
-    html += "</tr>";
+    html += '</tr>';
   }
-  document.getElementById("board").innerHTML = html;
+  document.getElementById('board').innerHTML = html;
 }
 
-initGame();
+function cellClick(r, c) {
+  if (gameOver || turn !== 'w') return;
+  var p = board[r][c];
+
+  if (selected) {
+    if (selected.r === r && selected.c === c) {
+      selected = null;
+      render();
+      return;
+    }
+    if (isValidMove(selected.r, selected.c, r, c, 'w')) {
+      movePiece(selected.r, selected.c, r, c);
+      selected = null;
+      if (!gameOver) {
+        turn = 'b';
+        document.getElementById('info').innerHTML = 'Bot dusunuyor...';
+        render();
+        setTimeout(botMove, 400);
+      } else {
+        render();
+      }
+      return;
+    } else if (isWhite(p)) {
+      selected = { r: r, c: c };
+      render();
+      return;
+    }
+  } else {
+    if (isWhite(p)) {
+      selected = { r: r, c: c };
+      render();
+    }
+  }
+}
+
+function movePiece(r1, c1, r2, c2) {
+  var target = board[r2][c2];
+  var p = board[r1][c1];
+  board[r2][c2] = p;
+  board[r1][c1] = '';
+
+  // Piyon terfisi
+  if (p === 'P' && r2 === 0) board[r2][c2] = 'Q';
+  if (p === 'p' && r2 === 7) board[r2][c2] = 'q';
+
+  if (target === 'k') {
+    gameOver = true;
+    document.getElementById('info').innerHTML = 'KAZANDIN! (Sah Mat)';
+  } else if (target === 'K') {
+    gameOver = true;
+    document.getElementById('info').innerHTML = 'BOT KAZANDI!';
+  }
+}
+
+function isPathClear(r1, c1, r2, c2) {
+  var dr = r2 > r1 ? 1 : (r2 < r1 ? -1 : 0);
+  var dc = c2 > c1 ? 1 : (c2 < c1 ? -1 : 0);
+  var r = r1 + dr;
+  var c = c1 + dc;
+  while (r !== r2 || c !== c2) {
+    if (board[r][c] !== '') return false;
+    r += dr;
+    c += dc;
+  }
+  return true;
+}
+
+function isValidMove(r1, c1, r2, c2, color) {
+  if (r1 === r2 && c1 === c2) return false;
+  var p = board[r1][c1];
+  var target = board[r2][c2];
+  if (p === '') return false;
+  if (color === 'w' && (!isWhite(p) || isWhite(target))) return false;
+  if (color === 'b' && (!isBlack(p) || isBlack(target))) return false;
+
+  var dr = r2 - r1;
+  var dc = c2 - c1;
+  var adr = Math.abs(dr);
+  var adc = Math.abs(dc);
+  var type = p.toLowerCase();
+
+  if (type === 'p') {
+    var dir = color === 'w' ? -1 : 1;
+    var startRow = color === 'w' ? 6 : 1;
+    if (dc === 0 && dr === dir && target === '') return true;
+    if (dc === 0 && dr === 2 * dir && r1 === startRow && target === '' && board[r1 + dir][c1] === '') return true;
+    if (adc === 1 && dr === dir && target !== '') return true;
+    return false;
+  }
+  if (type === 'r') {
+    return (dr === 0 || dc === 0) && isPathClear(r1, c1, r2, c2);
+  }
+  if (type === 'n') {
+    return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+  }
+  if (type === 'b') {
+    return adr === adc && isPathClear(r1, c1, r2, c2);
+  }
+  if (type === 'q') {
+    return (dr === 0 || dc === 0 || adr === adc) && isPathClear(r1, c1, r2, c2);
+  }
+  if (type === 'k') {
+    return adr <= 1 && adc <= 1;
+  }
+  return false;
+}
+
+function botMove() {
+  if (gameOver) return;
+  var moves = [];
+  for (var r1 = 0; r1 < 8; r1++) {
+    for (var c1 = 0; c1 < 8; c1++) {
+      if (isBlack(board[r1][c1])) {
+        for (var r2 = 0; r2 < 8; r2++) {
+          for (var c2 = 0; c2 < 8; c2++) {
+            if (isValidMove(r1, c1, r2, c2, 'b')) {
+              var score = 0;
+              var target = board[r2][c2];
+              if (target !== '') {
+                score = pieceValues[target.toLowerCase()] * 10;
+              }
+              score += Math.random() * 2;
+              moves.push({ r1: r1, c1: c1, r2: r2, c2: c2, score: score });
+            }
+          }
+        }
+      }
+    }
+  }
+  if (moves.length === 0) {
+    gameOver = true;
+    document.getElementById('info').innerHTML = 'OYUN BITTI!';
+    return;
+  }
+  moves.sort(function(a, b) { return b.score - a.score; });
+  var best = moves[0];
+  movePiece(best.r1, best.c1, best.r2, best.c2);
+  if (!gameOver) {
+    turn = 'w';
+    document.getElementById('info').innerHTML = 'Sira: Beyaz (Sen)';
+  }
+  render();
+}
+
+function resetGame() {
+  initBoard();
+}
+
+initBoard();
 </script>
 </body>
 </html>
 
+  
