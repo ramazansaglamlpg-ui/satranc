@@ -1,239 +1,176 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=yes">
-  <title>Satranç - KaiOS</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-    }
-
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      background-color: #111827;
-      color: #f9fafb;
-      font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-    }
-
-    #app {
-      width: 100%;
-      max-width: 240px;
-      background-color: #1f2937;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #status-bar {
-      height: 24px;
-      background-color: #111827;
-      color: #e5e7eb;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 6px;
-      font-size: 11px;
-      font-weight: bold;
-    }
-
-    #controls {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      background-color: #374151;
-    }
-
-    button {
-      flex: 1;
-      padding: 4px 2px;
-      font-size: 11px;
-      font-weight: bold;
-      border: none;
-      border-radius: 3px;
-      background-color: #2563eb;
-      color: #ffffff;
-      cursor: pointer;
-    }
-
-    button.secondary {
-      background-color: #4b5563;
-    }
-
-    #board {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border-top: 1px solid #4b5563;
-      border-bottom: 1px solid #4b5563;
-    }
-
-    .cell {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      line-height: 1;
-      cursor: pointer;
-    }
-
-    .light {
-      background-color: #f3d2b3;
-      color: #111827;
-    }
-
-    .dark {
-      background-color: #b58863;
-      color: #111827;
-    }
-
-    .selected {
-      outline: 2px solid #22c55e;
-      outline-offset: -2px;
-    }
-
-    #info {
-      padding: 5px 6px;
-      font-size: 11px;
-      text-align: center;
-      background-color: #111827;
-      min-height: 22px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=yes">
+<title>Satranc</title>
+<style>
+body {
+  margin: 0;
+  padding: 4px;
+  background-color: #111827;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+}
+#wrap {
+  width: 232px;
+  margin: 0 auto;
+}
+#bar {
+  margin-bottom: 4px;
+}
+.btn {
+  display: inline-block;
+  padding: 4px 6px;
+  background-color: #2563eb;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: bold;
+  border: 0;
+}
+.btn2 {
+  background-color: #4b5563;
+}
+table#board {
+  width: 232px;
+  height: 232px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+td.cell {
+  width: 29px;
+  height: 29px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 15px;
+  padding: 0;
+}
+td.light {
+  background-color: #f3d2b3;
+  color: #111827;
+}
+td.dark {
+  background-color: #b58863;
+  color: #111827;
+}
+td.sel {
+  background-color: #22c55e;
+  color: #111827;
+}
+#info {
+  margin-top: 4px;
+  padding: 3px;
+  background-color: #1f2937;
+}
+</style>
 </head>
 <body>
-  <div id="app">
-    <div id="status-bar">
-      <span>Satranç</span>
-      <span id="turn-label">Sıra: Beyaz</span>
-    </div>
-
-    <div id="controls">
-      <button id="reset-btn">Yeni Oyun</button>
-      <button id="clear-btn" class="secondary">Seçimi İptal</button>
-    </div>
-
-    <div id="board"></div>
-    <div id="info">Taş seçip hedef kareye dokun.</div>
+<div id="wrap">
+  <div id="bar">
+    <button type="button" class="btn" onclick="initGame()">Yeni Oyun</button>
+    <button type="button" class="btn btn2" onclick="clearSel()">Iptal</button>
+    <span id="turn">Beyaz</span>
   </div>
+  <table id="board"></table>
+  <div id="info">Tas secip hedef kareye bas.</div>
+</div>
 
-  <script>
-    const INITIAL_BOARD = [
-      ["♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜"],
-      ["♟", "♟", "♟", "♟", "♟", "♟", "♟", "♟"],
-      ["", "", "", "", "", "", "", ""],
-      ["", "", "", "", "", "", "", ""],
-      ["", "", "", "", "", "", "", ""],
-      ["", "", "", "", "", "", "", ""],
-      ["♙", "♙", "♙", "♙", "♙", "♙", "♙", "♙"],
-      ["♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖"]
-    ];
+<script>
+var START = [
+  ["♜","♞","♝","♛","♚","♝","♞","♜"],
+  ["♟","♟","♟","♟","♟","♟","♟","♟"],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["♙","♙","♙","♙","♙","♙","♙","♙"],
+  ["♖","♘","♗","♕","♔","♗","♘","♖"]
+];
 
-    const WHITE_PIECES = new Set(["♙", "♖", "♘", "♗", "♕", "♔"]);
-    const BLACK_PIECES = new Set(["♟", "♜", "♞", "♝", "♛", "♚"]);
+var WHITE = "♙♖♘♗♕♔";
+var BLACK = "♟♜♞♝♛♚";
+var grid = [];
+var turn = "w";
+var sel = null;
 
-    let board = [];
-    let turn = "white";
-    let selected = null;
+function isWhite(p) { return p && WHITE.indexOf(p) !== -1; }
+function isBlack(p) { return p && BLACK.indexOf(p) !== -1; }
+function isTurnPiece(p) { return turn === "w" ? isWhite(p) : isBlack(p); }
 
-    const boardEl = document.getElementById("board");
-    const turnLabelEl = document.getElementById("turn-label");
-    const infoEl = document.getElementById("info");
-    const resetBtn = document.getElementById("reset-btn");
-    const clearBtn = document.getElementById("clear-btn");
-
-    function isOwnPiece(piece) {
-      if (!piece) return false;
-      return turn === "white" ? WHITE_PIECES.has(piece) : BLACK_PIECES.has(piece);
+function initGame() {
+  grid = [];
+  for (var r = 0; r < 8; r++) {
+    grid[r] = [];
+    for (var c = 0; c < 8; c++) {
+      grid[r][c] = START[r][c];
     }
+  }
+  turn = "w";
+  sel = null;
+  document.getElementById("turn").innerHTML = "Beyaz";
+  document.getElementById("info").innerHTML = "Yeni oyun basladi. Beyaz sirada.";
+  render();
+}
 
-    function initGame() {
-      board = INITIAL_BOARD.map(row => [...row]);
-      turn = "white";
-      selected = null;
-      updateStatus("Sıra: Beyaz", "Taş seçip hedef kareye dokun.");
-      renderBoard();
+function clearSel() {
+  sel = null;
+  document.getElementById("info").innerHTML = "Secim iptal edildi.";
+  render();
+}
+
+function onCell(r, c) {
+  var p = grid[r][c];
+  if (sel) {
+    if (sel.r === r && sel.c === c) {
+      sel = null;
+      document.getElementById("info").innerHTML = "Secim kaldirildi.";
+      render();
+      return;
     }
-
-    function updateStatus(turnText, infoText) {
-      turnLabelEl.textContent = turnText;
-      infoEl.textContent = infoText;
+    if (isTurnPiece(p)) {
+      sel = { r: r, c: c };
+      document.getElementById("info").innerHTML = "Secili: " + p;
+      render();
+      return;
     }
+    grid[r][c] = grid[sel.r][sel.c];
+    grid[sel.r][sel.c] = "";
+    sel = null;
+    turn = (turn === "w") ? "b" : "w";
+    document.getElementById("turn").innerHTML = (turn === "w") ? "Beyaz" : "Siyah";
+    document.getElementById("info").innerHTML = "Hamle yapildi.";
+    render();
+    return;
+  }
 
-    function handleCellClick(r, c) {
-      const piece = board[r][c];
+  if (isTurnPiece(p)) {
+    sel = { r: r, c: c };
+    document.getElementById("info").innerHTML = "Secili: " + p;
+    render();
+  } else {
+    document.getElementById("info").innerHTML = (turn === "w") ? "Beyaz tas sec!" : "Siyah tas sec!";
+  }
+}
 
-      if (selected) {
-        if (selected.r === r && selected.c === c) {
-          selected = null;
-          infoEl.textContent = "Seçim kaldırıldı.";
-          renderBoard();
-          return;
-        }
-
-        if (isOwnPiece(piece)) {
-          selected = { r, c };
-          infoEl.textContent = `Seçilen taş: ${piece}`;
-          renderBoard();
-          return;
-        }
-
-        board[r][c] = board[selected.r][selected.c];
-        board[selected.r][selected.c] = "";
-        selected = null;
-        turn = turn === "white" ? "black" : "white";
-        updateStatus(
-          turn === "white" ? "Sıra: Beyaz" : "Sıra: Siyah",
-          "Hamle yapıldı."
-        );
-        renderBoard();
-        return;
+function render() {
+  var html = "";
+  for (var r = 0; r < 8; r++) {
+    html += "<tr>";
+    for (var c = 0; c < 8; c++) {
+      var cls = "cell " + (((r + c) % 2 === 0) ? "light" : "dark");
+      if (sel && sel.r === r && sel.c === c) {
+        cls += " sel";
       }
-
-      if (isOwnPiece(piece)) {
-        selected = { r, c };
-        infoEl.textContent = `Seçilen taş: ${piece}`;
-        renderBoard();
-      } else {
-        infoEl.textContent = turn === "white" ? "Beyaz taş seç!" : "Siyah taş seç!";
-      }
+      html += '<td class="' + cls + '" onclick="onCell(' + r + ',' + c + ')">' + grid[r][c] + "</td>";
     }
+    html += "</tr>";
+  }
+  document.getElementById("board").innerHTML = html;
+}
 
-    function renderBoard() {
-      boardEl.innerHTML = "";
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const cell = document.createElement("div");
-          const isLight = (r + c) % 2 === 0;
-          cell.className = `cell ${isLight ? "light" : "dark"}`;
-          if (selected && selected.r === r && selected.c === c) {
-            cell.classList.add("selected");
-          }
-          cell.textContent = board[r][c];
-          cell.addEventListener("click", () => handleCellClick(r, c));
-          boardEl.appendChild(cell);
-        }
-      }
-    }
-
-    resetBtn.addEventListener("click", initGame);
-    clearBtn.addEventListener("click", () => {
-      selected = null;
-      infoEl.textContent = "Seçim iptal edildi.";
-      renderBoard();
-    });
-
-    initGame();
-  </script>
+initGame();
+</script>
 </body>
 </html>
 
